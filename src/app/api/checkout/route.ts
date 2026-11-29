@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { getCurrentUser } from "@/lib/auth";
@@ -18,9 +19,87 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
+
     const items = body.items;
     const paymentMethod = body.paymentMethod;
     const demoOutcome = body.demoOutcome ?? "SUCCESS";
+    const rawAddress = body.deliveryAddress;
+
+    // Validate delivery address.
+    const addressFields = [
+      "fullName",
+      "phone",
+      "address",
+      "locality",
+      "city",
+      "state",
+      "postalCode",
+      "country"
+    ] as const;
+
+    if (
+      !rawAddress ||
+      typeof rawAddress !== "object" ||
+      addressFields.some(
+        (field) =>
+          typeof rawAddress[field] !== "string" ||
+          !rawAddress[field].trim()
+      )
+    ) {
+      return NextResponse.json(
+        { error: "Please provide your complete delivery address." },
+        { status: 400 }
+      );
+    }
+
+    const deliveryAddress = {
+      fullName: rawAddress.fullName.trim(),
+      phone: rawAddress.phone.trim(),
+      address: rawAddress.address.trim(),
+      locality: rawAddress.locality.trim(),
+      city: rawAddress.city.trim(),
+      state: rawAddress.state.trim(),
+      postalCode: rawAddress.postalCode.trim(),
+      country: rawAddress.country.trim()
+    };
+
+    if (
+      deliveryAddress.fullName.length < 2 ||
+      deliveryAddress.fullName.length > 100
+    ) {
+      return NextResponse.json(
+        { error: "Please enter a valid full name." },
+        { status: 400 }
+      );
+    }
+
+    if (!/^[0-9]{10}$/.test(deliveryAddress.phone)) {
+      return NextResponse.json(
+        { error: "Please enter a valid 10-digit mobile number." },
+        { status: 400 }
+      );
+    }
+
+    if (
+      deliveryAddress.country.toLowerCase() === "india" &&
+      !/^[0-9]{6}$/.test(deliveryAddress.postalCode)
+    ) {
+      return NextResponse.json(
+        { error: "Please enter a valid 6-digit Indian PIN code." },
+        { status: 400 }
+      );
+    }
+
+    if (
+      addressFields.some(
+        (field) => deliveryAddress[field].length > 250
+      )
+    ) {
+      return NextResponse.json(
+        { error: "One or more address fields are too long." },
+        { status: 400 }
+      );
+    }
 
     if (!Array.isArray(items) || items.length === 0) {
       return NextResponse.json(
@@ -106,6 +185,10 @@ export async function POST(req: Request) {
           userId: user.id,
           total,
           status: "PENDING",
+
+          // Save delivery address with the order.
+          ...deliveryAddress,
+
           items: {
             create: orderItems
           }

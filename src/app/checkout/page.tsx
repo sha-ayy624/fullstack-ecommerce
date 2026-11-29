@@ -17,6 +17,28 @@ type Item = {
 type PaymentMethod = "UPI" | "CARD" | "NETBANKING";
 type DemoOutcome = "SUCCESS" | "FAILED";
 
+type DeliveryAddress = {
+  fullName: string;
+  phone: string;
+  address: string;
+  locality: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+};
+
+const initialAddress: DeliveryAddress = {
+  fullName: "",
+  phone: "",
+  address: "",
+  locality: "",
+  city: "",
+  state: "",
+  postalCode: "",
+  country: "India"
+};
+
 export default function CheckoutPage() {
   const [items, setItems] = useState<Item[]>([]);
   const [ready, setReady] = useState(false);
@@ -28,6 +50,9 @@ export default function CheckoutPage() {
 
   const [demoOutcome, setDemoOutcome] =
     useState<DemoOutcome>("SUCCESS");
+
+  const [deliveryAddress, setDeliveryAddress] =
+    useState<DeliveryAddress>(initialAddress);
 
   const router = useRouter();
 
@@ -46,8 +71,46 @@ export default function CheckoutPage() {
     0
   );
 
+  function updateAddress(
+    field: keyof DeliveryAddress,
+    value: string
+  ) {
+    setDeliveryAddress((previous) => ({
+      ...previous,
+      [field]: value
+    }));
+  }
+
+  function validateAddress() {
+    const values = Object.values(deliveryAddress);
+
+    if (values.some((value) => !value.trim())) {
+      return "Please fill in all delivery address fields.";
+    }
+
+    if (!/^[0-9]{10}$/.test(deliveryAddress.phone)) {
+      return "Please enter a valid 10-digit mobile number.";
+    }
+
+    if (
+      deliveryAddress.country === "India" &&
+      !/^[0-9]{6}$/.test(deliveryAddress.postalCode)
+    ) {
+      return "Please enter a valid 6-digit PIN code.";
+    }
+
+    return "";
+  }
+
   async function payNow() {
     if (busy) return;
+
+    const addressError = validateAddress();
+
+    if (addressError) {
+      setError(addressError);
+      return;
+    }
 
     setBusy(true);
     setError("");
@@ -63,6 +126,7 @@ export default function CheckoutPage() {
             productId,
             quantity
           })),
+          deliveryAddress,
           paymentMethod,
           demoOutcome
         })
@@ -155,6 +219,160 @@ export default function CheckoutPage() {
         <hr />
 
         <h2>Total: {formatPrice(total)}</h2>
+      </div>
+
+      {/* Delivery Address */}
+      <div className="panel">
+        <div className="eyebrow">Delivery details</div>
+
+        <h2>Where should we deliver?</h2>
+
+        <p className="muted">
+          Enter the address where you would like to receive your order.
+        </p>
+
+        <div style={{ display: "grid", gap: 14, marginTop: 18 }}>
+          <label>
+            <strong>Full name</strong>
+            <input
+              type="text"
+              value={deliveryAddress.fullName}
+              onChange={(e) =>
+                updateAddress("fullName", e.target.value)
+              }
+              placeholder="Enter your full name"
+              autoComplete="name"
+              required
+              style={{ width: "100%", padding: 12, marginTop: 6 }}
+            />
+          </label>
+
+          <label>
+            <strong>Mobile number</strong>
+            <input
+              type="tel"
+              value={deliveryAddress.phone}
+              onChange={(e) =>
+                updateAddress("phone", e.target.value)
+              }
+              placeholder="10-digit mobile number"
+              autoComplete="tel"
+              maxLength={10}
+              required
+              style={{ width: "100%", padding: 12, marginTop: 6 }}
+            />
+          </label>
+
+          <label>
+            <strong>House / Flat number and street address</strong>
+            <textarea
+              value={deliveryAddress.address}
+              onChange={(e) =>
+                updateAddress("address", e.target.value)
+              }
+              placeholder="House number, building, street name"
+              autoComplete="street-address"
+              required
+              rows={3}
+              style={{
+                width: "100%",
+                padding: 12,
+                marginTop: 6,
+                resize: "vertical"
+              }}
+            />
+          </label>
+
+          <label>
+            <strong>Area / Locality</strong>
+            <input
+              type="text"
+              value={deliveryAddress.locality}
+              onChange={(e) =>
+                updateAddress("locality", e.target.value)
+              }
+              placeholder="Enter your area or locality"
+              required
+              style={{ width: "100%", padding: 12, marginTop: 6 }}
+            />
+          </label>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              gap: 12
+            }}
+          >
+            <label>
+              <strong>City</strong>
+              <input
+                type="text"
+                value={deliveryAddress.city}
+                onChange={(e) =>
+                  updateAddress("city", e.target.value)
+                }
+                placeholder="City"
+                autoComplete="address-level2"
+                required
+                style={{ width: "100%", padding: 12, marginTop: 6 }}
+              />
+            </label>
+
+            <label>
+              <strong>State</strong>
+              <input
+                type="text"
+                value={deliveryAddress.state}
+                onChange={(e) =>
+                  updateAddress("state", e.target.value)
+                }
+                placeholder="State"
+                autoComplete="address-level1"
+                required
+                style={{ width: "100%", padding: 12, marginTop: 6 }}
+              />
+            </label>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              gap: 12
+            }}
+          >
+            <label>
+              <strong>PIN code</strong>
+              <input
+                type="text"
+                value={deliveryAddress.postalCode}
+                onChange={(e) =>
+                  updateAddress("postalCode", e.target.value)
+                }
+                placeholder="6-digit PIN code"
+                autoComplete="postal-code"
+                maxLength={6}
+                required
+                style={{ width: "100%", padding: 12, marginTop: 6 }}
+              />
+            </label>
+
+            <label>
+              <strong>Country</strong>
+              <input
+                type="text"
+                value={deliveryAddress.country}
+                onChange={(e) =>
+                  updateAddress("country", e.target.value)
+                }
+                autoComplete="country-name"
+                required
+                style={{ width: "100%", padding: 12, marginTop: 6 }}
+              />
+            </label>
+          </div>
+        </div>
       </div>
 
       {/* Payment Method */}

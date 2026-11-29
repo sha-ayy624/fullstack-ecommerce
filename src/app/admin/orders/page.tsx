@@ -1,3 +1,4 @@
+
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -47,6 +48,7 @@ export default async function AdminOrders() {
               <tr>
                 <th>Order</th>
                 <th>Customer</th>
+                <th>Delivery Address</th>
                 <th>Items</th>
                 <th>Total</th>
                 <th>Payment Details</th>
@@ -66,6 +68,28 @@ export default async function AdminOrders() {
                     {order.user.name}
                     <br />
                     {order.user.email}
+                  </td>
+
+                  <td style={{ minWidth: 200 }}>
+                    {order.fullName ? (
+                      <>
+                        <strong>{order.fullName}</strong>
+                        <br />
+                        Phone: {order.phone}
+                        <br />
+                        {order.locality || "Locality not available"}
+                        <br />
+                        {order.city}, {order.state}
+                        <br />
+                        {order.postalCode}
+                        <br />
+                        {order.country}
+                      </>
+                    ) : (
+                      <span className="muted">
+                        Address not available for this order
+                      </span>
+                    )}
                   </td>
 
                   <td>
@@ -93,9 +117,7 @@ export default async function AdminOrders() {
                             minWidth: 160,
                           }}
                         >
-                          <strong>
-                            {payment.status}
-                          </strong>
+                          <strong>{payment.status}</strong>
 
                           <br />
 
